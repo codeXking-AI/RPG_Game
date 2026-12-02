@@ -1,18 +1,30 @@
 #include <iostream>
 #include <string>
 #include <vector>
+#include <cstdlib>
+#include <ctime>
+#include <memory>
+
 
 using namespace std;
+class Enemy;
+class Weapon;
+class Player;
 class Player
 {
 public:
     string name;
     int Health = 200;
     int Level = 1;
-    int Damage = 0;
     int weapon_damage = 0;
+    int enemies_defeated = 0;
     int XP = 0;
+    bool alive = true;
 
+    void attack(Enemy& enemy);
+    void enemyAttack(Enemy& enemy);
+    void gainXP(int enemies_defeated, Weapon& weapon);
+    
 };
 class Enemy
 {
@@ -22,14 +34,17 @@ public:
     int Level;
     int Damage;
     int strength_damage;
+    bool alive = true;
+
+    void attackPlayer(Player& player);
 };
 class Weapon
 {
 public:
     string Type;
-    int Health;
+    
     int Damage;
-    int recovery_XP;
+    
 };
 
 class Goblin : public Enemy
@@ -39,9 +54,9 @@ public:
     {
         Type = "Goblin";
         Health = 100;
-        Level = 1;
-        Damage = 10;
+        Level = 1;      
         strength_damage = 5;
+        Damage = 8;
     }
 };
 class Orc : public Enemy
@@ -51,7 +66,7 @@ public:
     {
         Type = "Orc";
         Health = 150;
-        Level = 2;
+        Level = 5;
         Damage = 15;
         strength_damage = 10;
     }
@@ -63,7 +78,7 @@ public:
     {
         Type = "Zombie";
         Health = 120;
-        Level = 1;
+        Level = 3;
         Damage = 8;
         strength_damage = 3;
     }
@@ -75,9 +90,9 @@ public:
     Sword()
     {
         Type = "Sword";
-        Health = 100;
+        
         Damage = 20;
-        recovery_XP = 10;
+        
     }
 };  
 
@@ -87,9 +102,9 @@ public:
     Bow()
     {
         Type = "Bow";
-        Health = 80;
+        
         Damage = 15;
-        recovery_XP = 8;
+        
     }
 };
 class Staff : public Weapon
@@ -98,9 +113,9 @@ public:
     Staff()
     {
         Type = "Staff";
-        Health = 60;
+        
         Damage = 10;
-        recovery_XP = 5;
+        
     }
 };  
 class katana : public Weapon
@@ -109,18 +124,66 @@ public:
     katana()
     {
         Type = "Katana";
-        Health = 90;
+        
         Damage = 25;
-        recovery_XP = 15;
+        
     }
 };
+void Enemy::attackPlayer(Player& player)
+    {
+        player.Health -= Damage;
+        cout << Type << " attacks " << player.name << " for " << Damage << " damage!" << endl;
+        if (player.Health <= 0)
+        {
+            player.alive = false;
+            cout << player.name << " has been defeated!" << endl;
+        }
+    }
+void Player::attack(Enemy& enemy)
+{
+    int totalDamage = weapon_damage;
+    enemy.Health -= totalDamage;
+    cout << name << " attacks " << enemy.Type << " for " << totalDamage << " damage!" << endl;
+    if(enemy.Health <= 0)
+    {
+        enemy.alive = false;
+        cout << enemy.Type << " has been defeated!" << endl;
+        enemies_defeated++;
+            
+    }
+}
+void Player::enemyAttack(Enemy& enemy)
+{
+    Health -= enemy.Damage;
+    cout << enemy.Type << " attacks " << name << " for " << enemy.Damage << " damage!" << endl;
+    if (Health <= 0)
+    {
+        alive = false;
+        cout << name << " has been defeated!" << endl;
+    }
+}
+
+void Player::gainXP(int enemies_defeated, Weapon& weapon)
+{
+    int amount = enemies_defeated * 10; // Each enemy defeated gives 10 XP
+    XP += amount;
+    cout << name << " gains " << amount << " XP!" << endl;
+    if (XP >= 100)
+    {
+        weapon.Damage *= 1.5; // Increase weapon damage
+        Level++;
+        XP -= 100;
+        cout << name << " leveled up to Level " << Level << "!" << endl;
+    }
+}
+
 void displayPlayerStats(const Player& player)
 {
     cout << "Player Stats:" << endl;
     cout << "Name: " << player.name << endl;
     cout << "Health: " << player.Health << endl;
     cout << "Level: " << player.Level << endl;
-    cout << "Damage: " << player.Damage << endl;
+    
     cout << "Weapon Damage: " << player.weapon_damage << endl;
     cout << "XP: " << player.XP << endl;
 }
@@ -134,28 +197,29 @@ void displayEnemyStats(Enemy& enemy)
     cout << "Damage: " << enemy.Damage << endl;
     cout << "Strength Damage: " << enemy.strength_damage << endl;
 }
-void selectWeapon(Player& player, vector <Weapon>& weapons)
-{
+void selectWeapon(Player& player, vector <unique_ptr<Weapon>>& weapons)// weapons is used as a pointer thus we use the '->' operator to access the members of the Weapon class
+{//the & is used to pass the player object by reference, allowing us to modify its attributes directly
+    //and the & is used to pass the weapons vector by reference, allowing us to modify its contents directly
     for(int i = 0; i < weapons.size(); i++)
     {
-        cout << i + 1 << ". " << weapons[i].Type << " (Damage: " << weapons[i].Damage << ")" << endl;
+        cout << i + 1 << ". " << weapons[i]->Type << " (Damage: " << weapons[i]->Damage << ")" << endl;
     }
     int weaponIndex;
     cout << "Select a weapon by entering the corresponding number: ";
     cin >> weaponIndex;
     weaponIndex--; // Adjust for 0-based index
 
-    Weapon& weapon = weapons[weaponIndex];
+    Weapon& weapon = *weapons[weaponIndex];
     player.weapon_damage = weapon.Damage;
     cout << "You have selected the " << weapon.Type << "!" << endl;
     cout << "Your weapon damage is now: " << player.weapon_damage << endl;
 }
-void selectEnemy(vector <Enemy>& enemies)
+void selectEnemy(vector <unique_ptr<Enemy>>& enemies)// enemies is used as a pointer thus we use the '->' operator to access the members of the Enemy class
 {
-    srand(time(0));
+    
     int enemyIndex = rand() % enemies.size();
 
-    Enemy& enemy = enemies[enemyIndex];
+    Enemy& enemy = *enemies[enemyIndex];//the * is used to dereference the unique_ptr and access the actual Enemy object
     displayEnemyStats(enemy);
 }
 bool alive(Player& player)
@@ -173,9 +237,11 @@ int main()
     cout << "=== MY RPG GAME ===" << endl;
     cout << "Welcome, adventurer!" << endl;
 
+    srand(time(0));
+
     Player player;
-    vector<Weapon> weapons;
-    vector<Enemy> enemies;
+    vector<unique_ptr<Weapon>> weapons;
+    vector<unique_ptr<Enemy>> enemies;
 
     // Initialize player
     string playerName;
@@ -184,52 +250,154 @@ int main()
     player.name = playerName;
     player.Health = 100;
     player.Level = 1;
-    player.Damage = 5;
     player.weapon_damage = 0;
     player.XP = 0;
 
     // Initialize weapons
-    weapons.push_back(Sword());
-    weapons.push_back(Bow());
-    weapons.push_back(Staff());
-    weapons.push_back(katana());
+    weapons.push_back(make_unique<Sword>());
+    weapons.push_back(make_unique<Bow>());
+    weapons.push_back(make_unique<Staff>());
+    weapons.push_back(make_unique<katana>());
 
     // Initialize enemies
-    enemies.push_back(Goblin());
-    enemies.push_back(Orc());
-    enemies.push_back(Zombie());
+    enemies.push_back(make_unique<Goblin>());
+    enemies.push_back(make_unique<Orc>());
+    enemies.push_back(make_unique<Zombie>());
+
+    
 
     // Main game loop
     while (alive(player))
     {
-        cout << "\n--- Main Menu ---" << endl;
-        cout << "1. Select Weapon" << endl;
-        cout << "2. Select Enemy" << endl;
-        cout << "3. Display Player Stats" << endl;
-        cout << "4. Quit" << endl;
-
-        int choice;
-        cin >> choice;
-
-        switch (choice)
+        Weapon& wepn = *weapons[0]; // Placeholder for selected weapon
+        selectWeapon(player, weapons); // Placeholder for actual weapon selection
+        for(int i = 0; i < weapons.size(); i++)
         {
-        case 1:
-            selectWeapon(player, weapons); // Placeholder for actual weapon selection
-            break;
-        case 2:
-            selectEnemy(enemies);
-            break;
-        case 3:
-            displayPlayerStats(player);
-            break;
-        case 4:
-            cout << "Thanks for playing!" << endl;
-            break;
-        default:
-            cout << "Invalid choice!" << endl;
-            break;
+            if (player.weapon_damage == weapons[i]->Damage)
+            {
+                cout << "You have selected the " << weapons[i]->Type << "!" << endl;
+                wepn = *weapons[i]; // Store the selected weapon for later use
+                break;
+            }
+        }
+        Enemy& enemy = *enemies[rand() % enemies.size()]; // Randomly select an enemy
+
+        displayPlayerStats(player);
+
+        cout<<"Enemy attacks first!"<<endl;
+        cout<<"===================================="<<endl;
+        displayEnemyStats(enemy);
+        cout<<"===================================="<<endl;
+        player.enemyAttack(enemy);
+        cout<<"===================================="<<endl;
+        displayPlayerStats(player);
+        cout<<"Press 'A' to attack the enemy: ";
+        char choice;
+        cin >> choice;
+        if (choice == 'A' || choice == 'a')
+        {
+            player.attack(enemy);
+            if (!enemy.alive)
+            {
+                player.gainXP(player.enemies_defeated, wepn); // Placeholder for actual weapon used
+                cout << "You have defeated the " << enemy.Type << "!" << endl;
+                cout << "You have gained XP!" << endl;
+                cout << "Your current XP: " << player.XP << endl;
+            }
+            else
+            {
+                cout << "The " << enemy.Type << " is still alive!" << endl;
+                player.enemyAttack(enemy);
+                cout<<"===================================="<<endl;
+                cout<<"Press 'D' to finish the enemy: ";
+                char choice;
+                cin >> choice;
+                if (choice == 'D' || choice == 'd')
+                {
+                    player.attack(enemy);
+                    if (!enemy.alive)
+                    {
+                        player.gainXP(player.enemies_defeated, wepn); // Placeholder for actual weapon used
+                        cout << "You have defeated the " << enemy.Type << "!" << endl;
+                        cout << "You have gained XP!" << endl;
+                        cout << "Your current XP: " << player.XP << endl;
+                    }
+                    else
+                    {
+                        cout << "The " << enemy.Type << " is still alive!" << endl;
+                        enemy.attackPlayer(player);
+                    }
+                }
+                else
+                {
+                    cout << "You chose not to attack the enemy." << endl;
+                    enemy.attackPlayer(player);
+                    while(alive(player) && enemy.alive)
+                    {
+                        cout << "Press 'A' to attack the enemy: ";
+                        char choice;
+                        cin >> choice;
+                        if (choice == 'A' || choice == 'a')
+                        {
+                            player.attack(enemy);
+                            if (!enemy.alive)
+                            {
+                                player.gainXP(player.enemies_defeated, wepn); // Placeholder for actual weapon used
+                                cout << "You have defeated the " << enemy.Type << "!" << endl;
+                                cout << "You have gained XP!" << endl;
+                                cout << "Your current XP: " << player.XP << endl;
+                            }
+                            else
+                            {
+                                cout << "The " << enemy.Type << " is still alive!" << endl;
+                                enemy.attackPlayer(player);
+                            }
+                        }
+                        else
+                        {
+                            cout << "You chose not to attack the enemy." << endl;
+                            enemy.attackPlayer(player);
+                        }
+                }
+
+            }
+
+
+
+        
+        }
+        else
+        {
+            cout << "You chose not to attack the enemy." << endl;
+            enemy.attackPlayer(player);
+            while(alive(player) && enemy.alive)
+            {
+                cout << "Press 'A' to attack the enemy: ";
+                char choice;
+                cin >> choice;
+                if (choice == 'A' || choice == 'a')
+                {
+                    player.attack(enemy);
+                    if (!enemy.alive)
+                    {
+                        player.gainXP(player.enemies_defeated, wepn); // Placeholder for actual weapon used
+                        cout << "You have defeated the " << enemy.Type << "!" << endl;
+                        cout << "You have gained XP!" << endl;
+                        cout << "Your current XP: " << player.XP << endl;
+                    }
+                    else
+                    {
+                        cout << "The " << enemy.Type << " is still alive!" << endl;
+                        enemy.attackPlayer(player);
+                    }
+                }
+                else
+                {
+                    cout << "You chose not to attack the enemy." << endl;
+                    enemy.attackPlayer(player);
+                }
+            }
         }
     }
-
     return 0;
 }
