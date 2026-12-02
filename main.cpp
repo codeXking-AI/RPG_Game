@@ -366,6 +366,7 @@ int main()
 
         
         }
+        }
         else
         {
             cout << "You chose not to attack the enemy." << endl;
