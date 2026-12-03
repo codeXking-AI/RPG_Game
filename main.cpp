@@ -25,11 +25,13 @@ public:
     void attack(Enemy& enemy);
     void enemyAttack(Enemy& enemy);
     void gainXP(int enemies_defeated, Weapon& weapon);
+    void gainHealth();
     
 };
 class Enemy
 {
 public:
+    virtual ~Enemy() = default; // Virtual destructor for proper cleanup of derived classes
     string Type;
     int Health;
     int reset_Health;
@@ -46,9 +48,12 @@ public:
 class Weapon
 {
 public:
+    virtual ~Weapon() = default; // Virtual destructor for proper cleanup of derived classes
     string Type;
     
     int Damage;
+    void increaseDamage();
+    
     
 };
 
@@ -137,6 +142,15 @@ public:
         
     }
 };
+class Mace: public Weapon
+{
+public:
+    Mace()
+    {
+        Type = "Mace";
+        Damage = 30;
+    }
+};
 /*void Enemy::attackPlayer(Player& player)
     {
         player.Health -= Damage;
@@ -164,6 +178,7 @@ void Player::attack(Enemy& enemy)
         enemy.Health = 0; // Ensure health doesn't go negative
         cout << enemy.Type << " has been defeated!" << endl;
         enemies_defeated++;
+        gainHealth();
         
             
     }
@@ -187,13 +202,20 @@ void Player::gainXP(int enemies_defeated, Weapon& weapon)
     cout << name << " gains " << amount << " XP!" << endl;
     if (XP >= 100)
     {
-        weapon.Damage *= 1.5; // Increase weapon damage
+        weapon.increaseDamage(); // Increase weapon damage
         Level++;
         XP -= 100;
         cout << name << " leveled up to Level " << Level << "!" << endl;
     }
 }
-
+void Weapon::increaseDamage()
+{
+    Damage *= 1.5; // Increase weapon damage by 50%
+}
+void Player::gainHealth()
+{
+    Health+=10;
+}
 void displayPlayerStats(const Player& player)
 {
     cout << left << setw(100) << " "<<"===================================="<<endl;
@@ -278,7 +300,7 @@ int main()
     weapons.push_back(make_unique<Bow>());
     weapons.push_back(make_unique<Staff>());
     weapons.push_back(make_unique<katana>());
-
+    weapons.push_back(make_unique<Mace>());
     // Initialize enemies
     enemies.push_back(make_unique<Goblin>());
     enemies.push_back(make_unique<Orc>());
