@@ -7,7 +7,9 @@
 #include <iomanip>
 
 
+
 using namespace std;
+
 class Enemy;
 class Weapon;
 class Player;
@@ -239,7 +241,7 @@ void displayEnemyStats(Enemy& enemy)
     cout << left << setw(150) << " "<<setw(10)<<"Strength Damage: " << enemy.strength_damage << endl;
     cout<<left<<setw(150)<<" "<<"===================================="<<endl;
 }
-void selectWeapon(Player& player, vector <unique_ptr<Weapon>>& weapons)// weapons is used as a pointer thus we use the '->' operator to access the members of the Weapon class
+Weapon& selectWeapon(Player& player, vector <unique_ptr<Weapon>>& weapons)// weapons is used as a pointer thus we use the '->' operator to access the members of the Weapon class
 {//the & is used to pass the player object by reference, allowing us to modify its attributes directly
     //and the & is used to pass the weapons vector by reference, allowing us to modify its contents directly
     for(int i = 0; i < weapons.size(); i++)
@@ -255,6 +257,7 @@ void selectWeapon(Player& player, vector <unique_ptr<Weapon>>& weapons)// weapon
     player.weapon_damage = weapon.Damage;
     cout << "You have selected the " << weapon.Type << "!" << endl;
     cout << "Your weapon damage is now: " << player.weapon_damage << endl;
+    return weapon;
 }
 void selectEnemy(vector <unique_ptr<Enemy>>& enemies)// enemies is used as a pointer thus we use the '->' operator to access the members of the Enemy class
 {
@@ -276,6 +279,7 @@ bool alive(Player& player)
 }
 int main()
 {
+    
     cout << "=== MY RPG GAME ===" << endl;
     cout << "Welcome, adventurer!" << endl;
 
@@ -290,10 +294,7 @@ int main()
     cout << "Enter your character's name: ";
     getline(cin, playerName);
     player.name = playerName;
-    player.Health = 100;
-    player.Level = 1;
-    player.weapon_damage = 0;
-    player.XP = 0;
+
 
     // Initialize weapons
     weapons.push_back(make_unique<Sword>());
@@ -312,20 +313,7 @@ int main()
     cin >> play;
     while (play == 'y' || play == 'Y')
     {
-        selectWeapon(player, weapons);
-
-        
-        Weapon weapon = *weapons[0]; // Start with the first weapon
-
-        for (int i = 0; i < weapons.size(); ++i)
-        {
-            if (player.weapon_damage == weapons[i]->Damage)
-            {
-                weapon = *weapons[i]; // Copy the selected weapon
-                cout << "You selected the " << weapon.Type << "!\n";
-                break;
-            }
-        }
+        Weapon& selectedWeapon = selectWeapon(player, weapons);
 
         displayPlayerStats(player);
 
@@ -345,7 +333,8 @@ int main()
 
                 if (!enemy.alive)
                 {
-                    player.gainXP(player.enemies_defeated, weapon);
+                    player.gainXP(player.enemies_defeated, selectedWeapon);
+                    player.weapon_damage = selectedWeapon.Damage;
                     cout << "Your current XP: " << player.XP << '\n';
 
                     enemy.reset(); // Restore health and alive status
@@ -366,7 +355,5 @@ int main()
         cout << "Do you want to play again? (y/n): ";
         cin >> play;
     }
-
-    
     return 0;
 }
